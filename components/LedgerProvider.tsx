@@ -11,8 +11,10 @@ import React, {
 } from 'react';
 import {
   User,
+  getRedirectResult,
   onAuthStateChanged,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
 } from 'firebase/auth';
 import {
@@ -154,6 +156,24 @@ function sanitizeString(val: string, maxLen: number): string {
     .slice(0, maxLen);
 }
 
+function safeGetStorage(key: string): string | null {
+  try {
+    return typeof window !== 'undefined' ? window.localStorage.getItem(key) : null;
+  } catch {
+    return null;
+  }
+}
+
+function safeSetStorage(key: string, value: string): void {
+  try {
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(key, value);
+    }
+  } catch {
+    // Ignore storage quota / private-browsing SecurityError
+  }
+}
+
 export function LedgerProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
@@ -244,9 +264,15 @@ export function LedgerProvider({ children }: { children: React.ReactNode }) {
     throw fatalError;
   }
 
-  // Test Firestore connectivity once on boot
+  // Test Firestore connectivity and handle any pending OAuth redirect once on boot
   useEffect(() => {
     testConnection();
+    getRedirectResult(auth).catch((err) => {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (msg) {
+        setAuthError(msg);
+      }
+    });
   }, []);
 
   // Auth listener & workspace parent doc initialization (Master Gate)
@@ -372,14 +398,11 @@ export function LedgerProvider({ children }: { children: React.ReactNode }) {
         const storageFlag = `kyatledger_cats_init_${uid}`;
         const alreadyInitialized =
           seededCategoriesRef.current[uid] ||
-          (typeof window !== 'undefined' &&
-            window.localStorage.getItem(storageFlag) === '1');
+          safeGetStorage(storageFlag) === '1';
 
         if (list.length === 0 && !alreadyInitialized) {
           seededCategoriesRef.current[uid] = true;
-          if (typeof window !== 'undefined') {
-            window.localStorage.setItem(storageFlag, '1');
-          }
+          safeSetStorage(storageFlag, '1');
           const batch = writeBatch(db);
           DEFAULT_EXPENSE_CATEGORIES.forEach((name, idx) => {
             const id = `exp_${slugifyCategoryKey(name)}`;
@@ -408,8 +431,8 @@ export function LedgerProvider({ children }: { children: React.ReactNode }) {
           batch.commit().catch((err) => {
             console.warn('Starter category seed skipped:', err);
           });
-        } else if (list.length > 0 && typeof window !== 'undefined') {
-          window.localStorage.setItem(storageFlag, '1');
+        } else if (list.length > 0) {
+          safeSetStorage(storageFlag, '1');
         }
 
         setCategories(list);
@@ -739,6 +762,10 @@ export function LedgerProvider({ children }: { children: React.ReactNode }) {
   const signInWithGoogle = useCallback(async () => {
     setSigningIn(true);
     setAuthError(null);
+    const ua = typeof navigator !== 'undefined' ? navigator.userAgent : '';
+    const isInAppWebView = /FBAN|FBAV|Instagram|Line\/|MicroMessenger|Telegram|\bwv\b/i.test(
+      ua
+    );
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (err) {
@@ -751,13 +778,22 @@ export function LedgerProvider({ children }: { children: React.ReactNode }) {
           ? err.message
           : 'Google sign-in was cancelled or blocked.';
 
-      if (code === 'auth/popup-closed-by-user' || message.includes('popup-closed-by-user')) {
-        setAuthError('Sign-in window was closed before completing.');
-      } else if (code === 'auth/popup-blocked' || message.includes('popup-blocked')) {
-        setAuthError(
-          'Your browser blocked the Google sign-in popup. Please allow popups for this site and try again.'
-        );
-      } else if (
+      if (
+        code === 'auth/popup-blocked' ||
+        code === 'auth/operation-not-supported-in-this-environment' ||
+        message.includes('popup-blocked')
+      ) {
+        try {
+          await signInWithRedirect(auth, googleProvider);
+          return;
+        } catch {
+          setAuthError(
+            'Your browser blocked the Google sign-in popup. Please allow popups or open in Chrome/Safari and try again.'
+          );
+          return;
+        }
+      }
+      if (
         code === 'auth/unauthorized-domain' ||
         message.includes('unauthorized-domain')
       ) {
@@ -766,6 +802,15 @@ export function LedgerProvider({ children }: { children: React.ReactNode }) {
         setAuthError(
           `This domain (${host}) is not yet authorized in Firebase Auth. Add "${host}" under Firebase Console → Authentication → Settings → Authorized domains, then refresh and sign in again.`
         );
+      } else if (isInAppWebView) {
+        setAuthError(
+          'In-app browsers block Google sign-in. Tap the menu (••• / Share) and open this link in Chrome or Safari.'
+        );
+      } else if (
+        code === 'auth/popup-closed-by-user' ||
+        message.includes('popup-closed-by-user')
+      ) {
+        setAuthError('Sign-in window was closed before completing.');
       } else {
         setAuthError(message);
       }
