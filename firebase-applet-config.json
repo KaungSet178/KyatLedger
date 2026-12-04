@@ -1,12 +1,12 @@
 {
-  "projectId": "credible-hook-sdrm3",
-  "appId": "1:89975025570:web:2e8fe37e9459a691c64cfb",
-  "apiKey": "AIzaSyD-1m9CGLO7wqNFjukhIA69UkTa7K2E0gs",
-  "authDomain": "credible-hook-sdrm3.firebaseapp.com",
-  "firestoreDatabaseId": "ai-studio-7c8c37d0-960f-45a8-8801-6755046ea818",
-  "storageBucket": "credible-hook-sdrm3.firebasestorage.app",
-  "messagingSenderId": "89975025570",
+  "projectId": "kyatledger-mmk",
+  "appId": "1:754590891756:web:ba710657fdf2500acaefc9",
+  "apiKey": "AIzaSyCGEwqfmEdGOPKclNc5aCRMpmYDtUzC0aw",
+  "authDomain": "kyatledger-mmk.firebaseapp.com",
+  "firestoreDatabaseId": "(default)",
+  "storageBucket": "kyatledger-mmk.firebasestorage.app",
+  "messagingSenderId": "754590891756",
   "measurementId": "",
-  "oAuthClientId": "89975025570-14m1mlkle03193hf3mjc6js2c1vltq18.apps.googleusercontent.com",
+  "oAuthClientId": "",
   "recaptchaSiteKey": ""
 }
