@@ -742,15 +742,33 @@ export function LedgerProvider({ children }: { children: React.ReactNode }) {
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (err) {
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code?: unknown }).code ?? '')
+          : '';
       const message =
         err instanceof Error
           ? err.message
           : 'Google sign-in was cancelled or blocked.';
-      setAuthError(
-        message.includes('popup-closed-by-user')
-          ? 'Sign-in window was closed before completing.'
-          : message
-      );
+
+      if (code === 'auth/popup-closed-by-user' || message.includes('popup-closed-by-user')) {
+        setAuthError('Sign-in window was closed before completing.');
+      } else if (code === 'auth/popup-blocked' || message.includes('popup-blocked')) {
+        setAuthError(
+          'Your browser blocked the Google sign-in popup. Please allow popups for this site and try again.'
+        );
+      } else if (
+        code === 'auth/unauthorized-domain' ||
+        message.includes('unauthorized-domain')
+      ) {
+        const host =
+          typeof window !== 'undefined' ? window.location.hostname : 'this domain';
+        setAuthError(
+          `This domain (${host}) is not yet authorized in Firebase Auth. Add "${host}" under Firebase Console → Authentication → Settings → Authorized domains, then refresh and sign in again.`
+        );
+      } else {
+        setAuthError(message);
+      }
     } finally {
       setSigningIn(false);
     }
