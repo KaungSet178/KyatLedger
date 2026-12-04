@@ -1,0 +1,315 @@
+{
+  "entities": {
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Private workspace settings and weekly budget guardrail configuration for a KyatLedger user. Stores no PII.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the workspace owner."
+        },
+        "overallWeeklyCap": {
+          "type": "integer",
+          "description": "Overall weekly spending ceiling in whole Myanmar Kyats (0 to 1,000,000,000)."
+        },
+        "monthlyIncomeTarget": {
+          "type": "integer",
+          "description": "Optional baseline monthly income reference in whole Myanmar Kyats (0 to 1,000,000,000)."
+        },
+        "warningThresholdPct": {
+          "type": "integer",
+          "description": "Cap utilization percentage (50 to 100) at which approaching-cap warnings trigger."
+        },
+        "customCategories": {
+          "type": "array",
+          "description": "Bounded list of up to 15 custom category labels created by the user."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest settings update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "overallWeeklyCap",
+        "monthlyIncomeTarget",
+        "warningThresholdPct",
+        "customCategories",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "A single expense or income entry logged in whole Myanmar Kyats (MMK).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the transaction owner."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["expense", "income"],
+          "description": "Transaction cashflow direction."
+        },
+        "amount": {
+          "type": "integer",
+          "description": "Positive integer amount in Myanmar Kyats (1 to 1,000,000,000)."
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Category label such as Food & Dining or Salary."
+        },
+        "note": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 140,
+          "description": "Optional merchant or note description."
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Real-time local calendar date in YYYY-MM-DD format."
+        },
+        "monthKey": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^[0-9]{4}-[0-9]{2}$",
+          "description": "Calendar month partition key YYYY-MM matching the prefix of date."
+        },
+        "isSample": {
+          "type": "boolean",
+          "description": "Flags optional starter sample data for clean one-click removal."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "type",
+        "amount",
+        "category",
+        "note",
+        "date",
+        "monthKey",
+        "isSample",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CategoryCap": {
+      "title": "CategoryCap",
+      "description": "Per-category weekly spending ceiling in whole Myanmar Kyats.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Expense category name."
+        },
+        "weeklyLimit": {
+          "type": "integer",
+          "description": "Weekly spending limit in whole Myanmar Kyats (0 to 1,000,000,000)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "category",
+        "weeklyLimit",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MonthlyReportSnapshot": {
+      "title": "MonthlyReportSnapshot",
+      "description": "Archived end-of-month financial summary snapshot for a completed calendar month.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "monthKey": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^[0-9]{4}-[0-9]{2}$",
+          "description": "Calendar month key YYYY-MM matching the document ID."
+        },
+        "totalIncome": {
+          "type": "integer",
+          "description": "Total monthly income in whole MMK."
+        },
+        "totalExpense": {
+          "type": "integer",
+          "description": "Total monthly spending in whole MMK."
+        },
+        "netBalance": {
+          "type": "integer",
+          "description": "Net savings or deficit (totalIncome - totalExpense) in whole MMK."
+        },
+        "overallWeeklyCapAtClose": {
+          "type": "integer",
+          "description": "Overall weekly cap in effect when this monthly report was compiled."
+        },
+        "topCategory": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 40,
+          "description": "Highest spending expense category for the month."
+        },
+        "transactionCount": {
+          "type": "integer",
+          "description": "Total number of transactions included in the monthly summary."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest summary refresh."
+        }
+      },
+      "required": [
+        "ownerId",
+        "monthKey",
+        "totalIncome",
+        "totalExpense",
+        "netBalance",
+        "overallWeeklyCapAtClose",
+        "topCategory",
+        "transactionCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Fully customizable expense or income category owned by the user, including display color and sort order.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Custom category display name."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["expense", "income"],
+          "description": "Whether this category applies to expenses or income."
+        },
+        "color": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 7,
+          "pattern": "^#[0-9A-Fa-f]{6}$",
+          "description": "Hex color code for charts and category swatches."
+        },
+        "sortOrder": {
+          "type": "integer",
+          "description": "Display ordering index (0 to 1000)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Immutable server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest update."
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "type",
+        "color",
+        "sortOrder",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Root workspace profile and weekly cap settings scoped strictly to the authenticated user."
+    },
+    "/users/{userId}/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "User's fully customizable expense and income categories with custom names and colors."
+    },
+    "/users/{userId}/transactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/Transaction" },
+      "description": "User's private MMK income and expense entries partitioned by calendar monthKey."
+    },
+    "/users/{userId}/categoryCaps/{capId}": {
+      "schema": { "$ref": "#/entities/CategoryCap" },
+      "description": "User's private per-category weekly spending limits."
+    },
+    "/users/{userId}/monthlyReports/{monthKey}": {
+      "schema": { "$ref": "#/entities/MonthlyReportSnapshot" },
+      "description": "Archived end-of-month financial summary snapshots keyed by YYYY-MM."
+    }
+  }
+}
